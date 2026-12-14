@@ -1,4 +1,4 @@
-(window.ALT_MODES = window.ALT_MODES || {})['7-8-p16'] = 'a';
+(window.ALT_MODES = window.ALT_MODES || {})['7-8-p16'] = 'c';
 /* п.16 «Сайт.docx» — в виде В «Лента-звёзды» цифры набегают, когда лента показалась (как счётчики п.13) */
 (() => {
   const els = document.querySelectorAll('.p16-c .p16-n [data-to]');
