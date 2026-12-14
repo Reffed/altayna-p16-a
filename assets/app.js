@@ -12,7 +12,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const user = () => store.get('user', null);
 
 // бонусы
-const LEVELS = [{ name: 'Росток', from: 0, pct: 5 }, { name: 'Кедр', from: 15000, pct: 7 }, { name: 'Белуха', from: 40000, pct: 10 }];
+const LEVELS = [{ name: 'Росток', from: 0, pct: 5 }, { name: 'Кедр', from: 15000, pct: 10 }, { name: 'Белуха', from: 40000, pct: 15 }];
 const WELCOME = 300, MAX_SHARE = 0.25, FREE_SHIP = 2500, SHIP = 300;
 const levelOf = s => [...LEVELS].reverse().find(l => s >= l.from);
 const nextLevel = s => LEVELS.find(l => l.from > s);
@@ -119,22 +119,22 @@ const pages = {
     const bg = $('.hero .bg'), bubbles = document.querySelectorAll('.bubble');
     // фон первого экрана неподвижен: сдвиг скриптом при быстрой прокрутке дрожит
     const rot = $('#rot');
-    if (rot && !still) { const words = ['работающая', 'действенная', 'натуральная', 'алтайская']; let wi = 0;
+    if (rot && !still) { const words = ['силу', 'чистоту', 'заботу', 'тепло']; let wi = 0;
       setInterval(() => { rot.classList.add('out'); setTimeout(() => { wi = (wi + 1) % words.length; rot.textContent = words[wi]; rot.classList.remove('out'); }, 350); }, 2400); }
     const tabs = $('#lineTabs'), view = $('#lineView');
     if (tabs) { let cur = 'norm';
       const draw = () => {
         const l = lineOf(cur);
-        tabs.innerHTML = LINES.map(x => `<button class="tab ${x.id === cur ? 'on' : ''}" style="--c:${x.color}" data-l="${x.id}">${x.name}</button>`).join('');
+        tabs.innerHTML = LINES.map(x => `<button class="tab t14 ${x.id === cur ? 'on' : ''}" style="--c:${x.color}" data-l="${x.id}"><b>${x.short}</b><small>${x.name}</small></button>`).join('');
         view.style.setProperty('--c', l.color);
-        view.innerHTML = `<div class="line-photo fade-swap"><img src="${l.photo}" alt="Линейка ${esc(l.name)}"></div>
-          <div class="line-info fade-swap"><h3>${l.name}</h3><p>${l.about}</p>
+        view.innerHTML = `<div class="line-photo fade-swap"><img src="${l.photo}" alt="Линейка ${esc(l.short)}"></div>
+          <div class="line-info fade-swap"><h3 class="h14">${l.short}</h3><div class="ln-sub">${l.name}</div><p>${l.about}</p>
             <div class="ingr">${l.ingr.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join('')}</div>
             <div class="head-row" style="margin-bottom:12px"><b class="sub-h">Средства линейки</b><div class="car-btns" id="lineBtns"></div></div>
             <div class="track" id="lineTrack">${PRODUCTS.filter(p => p.line === cur).map(card).join('')}</div></div>`;
         carouselBtns('#lineTrack', '#lineBtns');
       };
-      tabs.onclick = e => { if (e.target.dataset.l) { cur = e.target.dataset.l; draw(); } };
+      tabs.onclick = e => { const t = e.target.closest('[data-l]'); if (t) { cur = t.dataset.l; draw(); } };
       draw(); }
     if ($('#hitTrack')) { $('#hitTrack').innerHTML = PRODUCTS.filter(p => p.hit).concat(PRODUCTS.filter(p => !p.hit && p.line === 'body').slice(0, 2)).map(card).join(''); carouselBtns('#hitTrack', '#hitBtns'); }
     const row = $('#berryRow'), bt = $('#berryText');
@@ -172,7 +172,7 @@ const pages = {
     $('#product').innerHTML = `
       <div class="gallery reveal"><img src="${p.img}" alt="${esc(p.name)}"></div>
       <div class="reveal d1">
-        <div class="eyebrow" style="color:${l.color}">${l.name}</div>
+        <div class="eyebrow" style="color:${l.color}">${l.short} · ${l.name}</div>
         <h1>${esc(p.name)}</h1>
         <p style="font-size:1.1rem">${l.about} Объём ${p.vol}.</p>
         <div class="ingr">${l.ingr.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join('')}</div>
@@ -239,7 +239,7 @@ const pages = {
     const box = $('#acc'), u = user();
     if (!u) {
       box.innerHTML = `<div class="two-col" style="padding-bottom:0"><form class="panel" id="reg"><h2>Вход и регистрация</h2>
-        <p>Получите ${WELCOME} бонусов за регистрацию и кешбэк до 10% с каждой покупки.</p>
+        <p>Получите ${WELCOME} бонусов за регистрацию и кешбэк до 15% с каждой покупки.</p>
         <label for="rn">Имя</label><input id="rn" required placeholder="Анна">
         <label for="re">Email или телефон</label><input id="re" required placeholder="anna@mail.ru">
         <button class="btn" style="margin-top:18px">Войти</button>
@@ -277,17 +277,17 @@ const pages = {
   article() {
     const p = POSTS.find(x => x.id === qs.get('id')) || POSTS[0];
     document.title = p.title + ' — Журнал Алтайны';
-    const rel = { tour: 'ruki-pit', kalina: 'syv-dry', katun: 'krem-norm', chuysky: 'nogi-vos', belukha: 'eye-lift', grechikha: 'krem-norm' }[p.id];
+    const rel = { tour: 'ruki-pit', kalina: 'syv-dry', katun: 'krem-norm', chuysky: 'nogi-vos', belukha: 'eye-lift', grechikha: 'krem-norm', formula15: 'syv-lift', penka6: 'penka-norm', natural995: 'krem-norm' }[p.id];
     const pr = byId(rel), l = lineOf(pr.line);
     $('#article').innerHTML = `
       <div class="crumbs"><a href="journal.html">Журнал об Алтае</a> / ${p.rubric}</div>
       <div class="eyebrow" style="margin-top:28px">${p.rubric}</div>
       <h1 style="font-size:clamp(2.3rem,5vw,3.8rem)">${esc(p.title)}</h1>
-      <p>${p.date} · ${p.read} чтения</p>
+      <p>${p.draft ? 'Статья готовится' : p.date + ' · ' + p.read + ' чтения'}</p>
       <div class="cover">${coverOf(p, 'art')}</div>
       <p class="lead">${esc(p.lead)}</p>
-      ${p.body.map(([h, t]) => `<h2>${esc(h)}</h2><p>${esc(t)}</p>`).join('')}
-      <div class="video"><div><div class="play">▶</div>Место для видео из поездки<br><span style="opacity:.8;font-size:.9rem">VK Видео, RUTUBE или YouTube</span></div></div>
+      ${p.draft ? p13draft(p.draft) : ''}${p.body.map(([h, t]) => `<h2>${esc(h)}</h2><p>${esc(t)}</p>`).join('')}
+      <div class="video"${p.draft ? ' style="display:none"' : ''}><div><div class="play">▶</div>Место для видео из поездки<br><span style="opacity:.8;font-size:.9rem">VK Видео, RUTUBE или YouTube</span></div></div>
       <div class="panel" style="display:grid;grid-template-columns:110px 1fr;gap:18px;align-items:center;--c:${l.color}">
         <a href="product.html?id=${pr.id}"><img src="${pr.img}" alt="" style="border-radius:16px;aspect-ratio:481/600;object-fit:cover"></a>
         <div><div class="eyebrow" style="margin-bottom:4px">Алтай в баночке</div><a href="product.html?id=${pr.id}" style="font-weight:600;text-decoration:none;color:var(--blue-deep)">${esc(pr.name)} · ${l.short}</a>

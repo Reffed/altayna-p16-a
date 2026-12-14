@@ -84,3 +84,36 @@
     addEventListener('touchmove', skip, { once: true, passive: true });
   });
 })();
+
+
+/* Стрелки (2026-12-14, замечание Кирилла): в шрифте Manrope нет «→ ← ↘ ›», браузер берёт их из системного шрифта,
+   и на Windows/телефонах стрелка съезжает вниз. Меняем текстовые стрелки на одинаковые SVG — ровно по центру везде,
+   в т.ч. в том, что app.js/shop7.js дорисовывают позже (MutationObserver). */
+(() => {
+  const P = { '→': 'M3 8h10M9 4l4 4-4 4', '←': 'M13 8H3M7 4L3 8l4 4', '↘': 'M4 4l8 8M12 6v6H6', '›': 'M6 4l4 4-4 4' };
+  const RE = /[→←↘›]/, RE_ALL = /([→←↘›])/;
+  const svg = ch => `<svg class="ic-arr" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="${P[ch]}"/></svg>`;
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'TITLE', 'OPTION', 'svg']);
+  const fix = root => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n =>
+      RE.test(n.nodeValue) && n.parentElement && !SKIP.has(n.parentElement.tagName) && !n.parentElement.closest('svg, [contenteditable]')
+        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+    const list = []; let n; while ((n = w.nextNode())) list.push(n);
+    for (const t of list) {
+      const frag = document.createDocumentFragment();
+      for (const part of t.nodeValue.replace(/ ([→←↘›])/g, '\u00a0$1').split(RE_ALL)) {  // неразрывный пробел: стрелка не уходит одна на новую строку
+        if (!part) continue;
+        if (P[part]) { const tpl = document.createElement('template'); tpl.innerHTML = svg(part); frag.appendChild(tpl.content.firstChild); }
+        else frag.appendChild(document.createTextNode(part));
+      }
+      t.replaceWith(frag);
+    }
+  };
+  const start = () => {
+    fix(document.body);
+    new MutationObserver(ms => { for (const m of ms) for (const x of m.addedNodes) {
+      if (x.nodeType === 1) fix(x); else if (x.nodeType === 3 && x.parentNode) fix(x.parentNode);
+    } }).observe(document.body, { childList: true, subtree: true, characterData: false });
+  };
+  if (document.body) start(); else addEventListener('DOMContentLoaded', start);
+})();

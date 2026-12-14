@@ -63,7 +63,7 @@ pages.catalog = function () {
     f1.innerHTML = [{ id: 'all', short: 'Все средства', name: 'Четыре линейки', color: '#1C2650' }, ...LINES].map(l => `
       <button class="lt ${l.id === line ? 'on' : ''}" data-l="${l.id}" style="--c:${l.color}">
         ${l.photo ? `<img src="${l.photo}" alt="" loading="lazy">` : '<span class="lt-all">✦</span>'}
-        <span class="lt-t"><b>${l.short}</b><small>${l.id === 'all' ? PRODUCTS.length + ' средств' : PRODUCTS.filter(p => p.line === l.id).length + ' · ' + esc(l.name)}</small></span>
+        <span class="lt-t"><b>${l.short}${l.id === 'all' ? '' : `<em class="lt-n">${PRODUCTS.filter(p => p.line === l.id).length}</em>`}</b><small>${l.id === 'all' ? PRODUCTS.length + ' средств' : esc(l.name)}</small></span>
       </button>`).join('');
   };
   const list = () => {
@@ -87,7 +87,7 @@ pages.catalog = function () {
     if (line === 'all' && type === 'all' && sort === 'pop') {
       g.className = 'shelves';
       g.innerHTML = LINES.map(l => `<section class="shelf" style="--c:${l.color};--tint:${l.tint}">
-        <div class="shelf-h"><div><span class="dot"></span><h2>${l.short}</h2><p>${esc(l.name)} · ${l.ingr.map(i => i[0]).join(', ')}</p></div>
+        <div class="shelf-h"><div><span class="dot"></span><h2>${l.short}</h2><p class="p14"><span class="sh-sub">${esc(l.name)}</span><span class="sh-ingr"> · ${l.ingr.map(i => i[0]).join(', ')}</span></p></div>
           <div class="shelf-a"><button class="link-all" data-l="${l.id}">Вся линейка →</button><div class="car-btns" id="sb-${l.id}"></div></div></div>
         <div class="track" id="st-${l.id}"><button class="shelf-cover link-all" data-l="${l.id}"><img src="${l.photo}" alt="" loading="lazy"><span><b>${l.short}</b>${esc(l.about)}<i>Смотреть линейку →</i></span></button>${PRODUCTS.filter(p => p.line === l.id).sort((a, b) => (infoOf(a).step || 9) - (infoOf(b).step || 9)).map(card).join('')}</div>
       </section>`).join('');
@@ -119,7 +119,7 @@ pages.product = function () {
   box.innerHTML = `
     <div class="gallery reveal">
       <div class="g-main"><img id="gMain" src="${p.img}" alt="${esc(p.name)}">${p.hit ? '<span class="tag">Хит</span>' : ''}</div>
-      <div class="g-thumbs"><button class="on" data-src="${p.img}"><img src="${p.img}" alt=""></button><button data-src="${l.photo}"><img src="${l.photo}" alt="Линейка ${esc(l.short)}"></button></div>
+      <div class="g-thumbs"><button class="on" data-src="${p.img}"><img src="${p.img}" alt=""></button>${(p.gallery || []).map(([g, t]) => `<button class="studio" data-fit="studio" data-src="${g}" title="${t}"><img src="${g}" alt="${t}"></button>`).join('')}<button data-src="${l.photo}"><img src="${l.photo}" alt="Линейка ${esc(l.short)}"></button></div>
     </div>
     <div class="p-info reveal d1">
       <a class="eyebrow p-line" href="catalog.html?line=${l.id}" style="color:${l.color}">${l.short} · ${l.name}</a>
@@ -158,7 +158,7 @@ pages.product = function () {
   const sb = $('#stickyBuy');
   new IntersectionObserver(e => sb.classList.toggle('show', !e[0].isIntersecting && e[0].boundingClientRect.top < 0)).observe($('#pBuy'));
   box.querySelector('.g-thumbs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-    box.querySelectorAll('.g-thumbs button').forEach(x => x.classList.toggle('on', x === b)); $('#gMain').src = b.dataset.src; };
+    box.querySelectorAll('.g-thumbs button').forEach(x => x.classList.toggle('on', x === b)); $('#gMain').src = b.dataset.src; $('#gMain').alt = b.title || p.name; box.querySelector('.g-main').classList.toggle('studio', b.dataset.fit === 'studio'); };
   box.querySelector('.p-tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
     box.querySelectorAll('.p-tabs button').forEach(x => x.classList.toggle('on', x === b));
     box.querySelectorAll('.p-tab').forEach(t => t.hidden = t.id !== b.dataset.tab); };
