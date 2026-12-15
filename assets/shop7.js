@@ -48,14 +48,14 @@ card = function (p) {
     ${p.hit ? '<span class="tag">Хит</span>' : ''}
     <a class="pic" href="product.html?id=${p.id}"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy"></a>
     <div class="body"><span class="line-name">${l.short}</span>
-      <a class="title" href="product.html?id=${p.id}">${esc(p.name)}</a><span class="vol">${p.vol}</span>
+      <a class="title" href="product.html?id=${p.id}">${esc(p.name)}</a><span class="for-whom">${esc(l.name)}</span><span class="vol">${p.vol}</span>
       <div class="row"><span class="price">${rub(p.price)}</span><button class="add" aria-label="В корзину: ${esc(p.name)}" onclick="addFx(this,'${p.id}')">+</button></div>
     </div></article>`;
 };
 
 // ---------- каталог ----------
 pages.catalog = function () {
-  let line = LINES.some(l => l.id === qs.get('line')) ? qs.get('line') : 'all', type = 'all', sort = 'pop';
+  let line = LINES.some(l => l.id === qs.get('line')) ? qs.get('line') : 'all', type = qs.get('type') || 'all', sort = 'pop';
   const g = $('#grid'), f1 = $('#f1'), f2 = $('#f2');
   const SORTS = { pop: 'Сначала хиты', cheap: 'Сначала дешевле', exp: 'Сначала дороже' };
   f1.className = 'line-tiles';
@@ -67,7 +67,7 @@ pages.catalog = function () {
       </button>`).join('');
   };
   const list = () => {
-    const r = PRODUCTS.filter(p => (line === 'all' || p.line === line) && (type === 'all' || p.type === type));
+    const r = PRODUCTS.filter(p => (line === 'all' || p.line === line) && (type === 'all' || p.type === type) && (!window.p15ok || window.p15ok(p)));
     if (sort === 'cheap') r.sort((a, b) => a.price - b.price);
     if (sort === 'exp') r.sort((a, b) => b.price - a.price);
     if (sort === 'pop') r.sort((a, b) => (b.hit ? 1 : 0) - (a.hit ? 1 : 0));
@@ -78,13 +78,13 @@ pages.catalog = function () {
     const types = [['all', 'Всё'], ...Object.entries(TYPES)].filter(([k]) => k === 'all' || PRODUCTS.some(p => p.type === k && (line === 'all' || p.line === line)));
     if (!types.some(([k]) => k === type)) type = 'all';
     const r = list();
-    f2.innerHTML = `<div class="chips-row">${types.map(([k, t]) => `<button class="chip ${k === type ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</div>
+    f2.innerHTML = `<div class="chips-row">${types.map(([k, t]) => `<button class="chip ${k === type ? 'on' : ''}" data-t="${k}" title="${k === 'all' ? 'Все средства' : (window.P18_FULL || {})[k] || t}">${t}${k === 'all' ? '' : `<span class="p18-n">${PRODUCTS.filter(p => p.type === k && (line === 'all' || p.line === line)).length}</span>`}</button>`).join('')}</div>
       <div class="cat-tools"><span class="cnt">${r.length} ${r.length % 10 === 1 && r.length !== 11 ? 'средство' : (r.length % 10 >= 2 && r.length % 10 <= 4 && (r.length < 12 || r.length > 14)) ? 'средства' : 'средств'}</span>
       <label class="sort"><span>Порядок</span><select id="sortSel">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>`;
     $('#sortSel').onchange = e => { sort = e.target.value; draw(); };
     $('#lineAbout').innerHTML = line === 'all' ? 'Четыре линейки ухода с экстрактами алтайских ягод, трав и хвойных. Выберите линейку под свою кожу — или смотрите всё сразу.' : esc(lineOf(line).about);
     // «все линейки» без фильтров — по линейкам, каждая листается вбок
-    if (line === 'all' && type === 'all' && sort === 'pop') {
+    if (line === 'all' && type === 'all' && sort === 'pop' && !window.p15ok) {
       g.className = 'shelves';
       g.innerHTML = LINES.map(l => `<section class="shelf" style="--c:${l.color};--tint:${l.tint}">
         <div class="shelf-h"><div><span class="dot"></span><h2>${l.short}</h2><p class="p14"><span class="sh-sub">${esc(l.name)}</span><span class="sh-ingr"> · ${l.ingr.map(i => i[0]).join(', ')}</span></p></div>
@@ -93,10 +93,10 @@ pages.catalog = function () {
       </section>`).join('');
       LINES.forEach(l => carouselBtns('#st-' + l.id, '#sb-' + l.id));
     } else {
-      g.className = 'grid g7';
+      g.className = 'grid g7' + (type !== 'all' ? ' p18-type' : '');
       g.innerHTML = r.map(card).join('') || '<p>Ничего не нашлось — попробуйте другой фильтр.</p>';
     }
-    history.replaceState(null, '', line === 'all' ? 'catalog.html' : 'catalog.html?line=' + line);
+    { const q = new URLSearchParams(); if (line !== 'all') q.set('line', line); if (type !== 'all') q.set('type', type); history.replaceState(null, '', 'catalog.html' + (q.toString() ? '?' + q : '')); }
   };
   f1.onclick = e => { const b = e.target.closest('[data-l]'); if (b) { line = b.dataset.l; draw(); } };
   f2.onclick = e => { const b = e.target.closest('[data-t]'); if (b) { type = b.dataset.t; draw(); } };
