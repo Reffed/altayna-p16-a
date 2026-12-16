@@ -1,11 +1,11 @@
 (window.ALT_MODES = window.ALT_MODES || {})['7-8-p15'] = 'a';
-/* п.15 «Сайт.docx» — «Созвездие алтайских растений» (версия на одобрение, 2026-12-14).
+/* п.15 «Сайт.docx» — «Созвездия алтайских экстрактов» (так с 2026-12-16; было «Созвездие алтайских растений»).
    Слайды по СРЕДСТВАМ: у каждого средства своё созвездие из растений его состава (только экстракты растений —
-   без прополиса, масел и прочего; составы — со страниц средств в магазине бренда glavparfumer.ru).
+   + прополис (добавлен 2026-12-16 по просьбе Кирилла); без масел и прочего; составы — со страниц средств в магазине бренда glavparfumer.ru).
    Автосмена каждые 6,5 с + стрелки; клик по звезде — свойства растения + «Посмотреть средства с …» →
    каталог с подборкой всех средств, где это растение есть (catalog.html?ingr=…). */
 (() => {
-  // растения: описания — те же, что в составах линеек на сайте (с лендинга бренда); черника и клюква — мои тексты, показать бренду
+  // растения: описания — те же, что в составах линеек на сайте (с лендинга бренда); черника, клюква, прополис — тексты бренда из «Тексты на коробки.docx»
   const PL = {
     brusnika: ['Брусника', 'Улучшает клеточный метаболизм, придаёт тонус, снимает раздражения.', 'брусникой'],
     grechiha: ['Гречиха', 'Содержит рутин, который замедляет старение кожи, уменьшает отёчность и укрепляет стенки сосудов.', 'гречихой'],
@@ -18,17 +18,19 @@
     donnik: ['Донник', 'Стимулирует кровообращение, наполняя клетки кислородом.', 'донником'],
     shipovnik: ['Шиповник', 'Стимулирует обновление клеток эпидермиса, стойкий омолаживающий эффект.', 'шиповником'],
     pihta: ['Пихта', 'Укрепляет капилляры, улучшает тонус и структуру кожи.', 'пихтой'],
-    chernika: ['Черника', 'Экстракт ягод черники богат антоцианами — сильными антиоксидантами, которые защищают тонкую кожу вокруг глаз.', 'черникой'],
-    klyukva: ['Клюква', 'Экстракт ягод клюквы с витамином C освежает и тонизирует кожу.', 'клюквой'],
+    chernika: ['Черника', 'Мощнейший антиоксидант: усиливает микроциркуляцию крови, придавая коже сияние изнутри; делает её более подтянутой и упругой. Снимает отёчность, избавляя от «мешков» под глазами.', 'черникой'],
+    klyukva: ['Клюква', 'Замедляет процессы старения кожи, предотвращая появление морщин. Разглаживает уже появившиеся морщинки, подтягивая кожу и выравнивая её тон.', 'клюквой'],
+    // прополис (2026-12-16); тексты прополиса, черники, клюквы — бренда, из «Тексты на коробки.docx» (16.12); картинка — «Медовый шар с фацелией» (7-8-pb.js)
+    propolis: ['Прополис', 'Мощнейший природный антиоксидант. Помогает сохранять влагу, стимулирует выработку коллагена, предотвращает преждевременное старение.', 'прополисом'],
   };
   // растения в составе каждого средства (порядок — как в составе)
   const COMP = {
-    'penka-norm': ['brusnika', 'grechiha', 'kedr'], 'krem-norm': ['brusnika', 'grechiha', 'kedr'], 'syv-norm': ['brusnika', 'grechiha', 'kedr'],
+    'penka-norm': ['brusnika', 'grechiha', 'kedr', 'propolis'], 'krem-norm': ['brusnika', 'grechiha', 'kedr', 'propolis'], 'syv-norm': ['brusnika', 'grechiha', 'propolis', 'kedr'],
     'penka-dry': ['zemlyanika', 'oblepiha', 'kalina', 'romashka'], 'krem-dry': ['zemlyanika', 'oblepiha', 'kalina', 'romashka'], 'syv-dry': ['zemlyanika', 'oblepiha', 'kalina', 'romashka'],
     'penka-lift': ['zhimolost', 'pihta', 'donnik', 'shipovnik'], 'krem-lift': ['zhimolost', 'pihta', 'donnik', 'shipovnik'], 'syv-lift': ['zhimolost', 'pihta', 'donnik', 'shipovnik'],
     'eye-lift': ['chernika', 'klyukva'],
-    'ruki-light': ['grechiha', 'kedr'], 'ruki-uvl': ['donnik', 'shipovnik', 'pihta'], 'ruki-pit': ['oblepiha', 'kalina', 'romashka'],
-    'nogi-uvl': ['grechiha', 'kedr'], 'nogi-vos': ['oblepiha', 'kalina', 'romashka'], 'nogi-pit': ['donnik', 'shipovnik', 'pihta'],
+    'ruki-light': ['grechiha', 'kedr', 'propolis'], 'ruki-uvl': ['donnik', 'shipovnik', 'pihta'], 'ruki-pit': ['oblepiha', 'kalina', 'romashka'],
+    'nogi-uvl': ['grechiha', 'kedr', 'propolis'], 'nogi-vos': ['oblepiha', 'kalina', 'romashka'], 'nogi-pit': ['donnik', 'shipovnik', 'pihta'],
   };
   // порядок слайдов: чередуем лицо / руки / ноги и линейки
   const ORDER = ['syv-lift', 'ruki-pit', 'krem-norm', 'nogi-pit', 'penka-dry', 'eye-lift', 'ruki-light', 'syv-dry', 'nogi-vos',
@@ -40,17 +42,32 @@
     4: [[[70, 160], [160, 80], [250, 150], [330, 70]], [[90, 80], [200, 130], [320, 80], [270, 190]], [[110, 180], [80, 80], [230, 60], [310, 160]]],
   };
   const LINKS = { 2: [[0, 1]], 3: [[0, 1], [1, 2]], 4: [[0, 1], [1, 2], [2, 3]] };
+  // устойчивость (стресс-проверка 2026-12-16): любое число растений — 1 звезда по центру, 5+ — зигзаг по полю; связи — цепочкой
+  const figOf = (n, kind) => FIG[n] ? FIG[n][kind % FIG[n].length]
+    : n === 1 ? [[200, 120]] : Array.from({ length: n }, (_, j) => [Math.round(50 + 300 * j / (n - 1)), j % 2 ? 175 : 70]);
+  const linksOf = n => LINKS[n] || Array.from({ length: Math.max(0, n - 1) }, (_, j) => [j, j + 1]);
+  const plantsOf = p => (COMP[p.id] || []).filter(k => PL[k]);   // неизвестное растение без описания — не ломает, просто не рисуется
   const KIND = { penka: 0, krem: 1, syv: 2, eye: 0, ruki: 1, nogi: 2 };
+  // связи между звёздами — тонкие золотые дуги с точками, как прежний узор у пузырей (fx.js «созвездие у ягод»); изгиб чередуется
+  const curve = ([x0, y0], [x1, y1], i) => {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, k = (i % 2 ? -1 : 1) * Math.min(34, L * .22);
+    const cx = (x0 + x1) / 2 - dy / L * k, cy = (y0 + y1) / 2 + dx / L * k;      // контрольная точка — вбок от середины
+    const mx = (x0 + 2 * cx + x1) / 4, my = (y0 + 2 * cy + y1) / 4;                // середина дуги
+    const qx = (x0 * 9 + 6 * cx + x1) / 16, qy = (y0 * 9 + 6 * cy + y1) / 16;     // четверть дуги
+    const ox = -dy / L * (k > 0 ? 9 : -9), oy = dx / L * (k > 0 ? 9 : -9);
+    return `<path class="c15-link" d="M${x0} ${y0} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x1} ${y1}" pathLength="1" style="--d:${i * .25}s"/>` +
+      `<circle class="c15-dot" cx="${(mx + ox).toFixed(1)}" cy="${(my + oy).toFixed(1)}" r="1.5"/><circle class="c15-dot" cx="${(qx - ox * .8).toFixed(1)}" cy="${(qy - oy * .8).toFixed(1)}" r="1"/>`;
+  };
   const STAR = 'M0,-11 L3,-3 L11,0 L3,3 L0,11 L-3,3 L-11,0 L-3,-3 Z';
   const word = n => n % 10 === 1 && n % 100 !== 11 ? 'средство' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'средства' : 'средств');
   const withPlant = k => PRODUCTS.filter(p => (COMP[p.id] || []).includes(k));
-  window.P15 = { PL, withPlant };   // для пузырей (7-8-pb.js)
+  window.P15 = { PL, withPlant, COMP, plantsOf };   // для пузырей (7-8-pb.js) и таблицы «Сравните» (п.27)
   const B = window.PB_STAR || null;  // пузыри-картинки растений в созвездии (вариант пузырей В) — {ключ: картинка}
-  const lineName = p => { const l = lineOf(p.line); return p.line === 'body' ? '' : ` · ${l.short}`; };
+  const lineName = p => { const l = lineOf(p.line); return p.line === 'body' || !l ? '' : ` · ${l.short}`; };
 
   // ---------- главная ----------
   const home = box => {
-    const slides = ORDER.map(byId).filter(Boolean);
+    const slides = [...ORDER, ...Object.keys(COMP).filter(id => !ORDER.includes(id))].map(byId).filter(p => p && plantsOf(p).length);   // новое средство с составом — само попадёт в показ
     let cur = 0, plant = null, timer = null, stopped = matchMedia('(prefers-reduced-motion: reduce)').matches, visible = false;
     box.innerHTML = `<div class="c15-stage">
         <button class="car-btn c15-arr c15-prev" aria-label="Предыдущее созвездие">←</button>
@@ -61,36 +78,46 @@
       <div class="c15-info" id="c15info" aria-live="polite"></div>`;
     const view = box.querySelector('#c15view'), info = box.querySelector('#c15info');
     const showPlant = k => {
-      plant = k; const [n, t, g] = PL[k], list = withPlant(k), p = slides[cur], l = lineOf(p.line);
+      plant = k; const [n, t, g] = PL[k], list = withPlant(k), p = slides[cur], l = lineOf(p.line) || {};
       view.querySelectorAll('.c15-star').forEach(s => s.classList.toggle('on', s.dataset.k === k));
       info.style.setProperty('--c', l.color);
       info.classList.toggle('c15-has-bub', !!(B && B[k]));
+      if (B) { info.classList.remove('c15-swap'); void info.offsetWidth; info.classList.add('c15-swap'); }
       info.innerHTML = `${B && B[k] ? `<img class="c15-bub" src="${B[k]}" alt="">` : ''}<div class="c15-h"><b>${n}</b><span class="c15-chip">в ${list.length} ${list.length === 1 ? 'средстве' : 'средствах'}</span></div>
         <p>${t}</p><a class="btn c15-go" href="catalog.html?ingr=${k}">Посмотреть средства с ${g} · ${list.length} →</a>`;
     };
     const show = (i, dir = 1) => {
       cur = (i + slides.length) % slides.length;
-      const p = slides[cur], l = lineOf(p.line), ks = COMP[p.id], pts = FIG[ks.length][KIND[p.id.split('-')[0]] % FIG[ks.length].length];
+      const p = slides[cur], l = lineOf(p.line) || {}, ks = plantsOf(p), pts = figOf(ks.length, KIND[p.id.split('-')[0]] || 0);
       const html = `<div class="c15-slide" style="--c:${l.color}">
         <a class="c15-prod" href="product.html?id=${p.id}"><img src="${p.img}" alt=""><span><small>Созвездие средства</small><b>${esc(p.name)}</b><i>${p.line === 'body' ? l.short : 'линейка «' + l.short + '»'} · ${p.vol}</i></span></a>
         <svg viewBox="0 0 400 240" role="group" aria-label="Растения в составе: ${ks.map(k => PL[k][0]).join(', ')}">
-          ${LINKS[ks.length].map(([a, b]) => `<line x1="${pts[a][0]}" y1="${pts[a][1]}" x2="${pts[b][0]}" y2="${pts[b][1]}"/>`).join('')}
+          ${linksOf(ks.length).map(([a, b], i) => curve(pts[a], pts[b], i)).join('')}
           ${ks.map((k, j) => { const [x, y] = pts[j]; return `<g class="c15-star" data-k="${k}" tabindex="0" role="button" aria-label="${PL[k][0]}" transform="translate(${x} ${y})" style="--d:${j * 0.12}s">
-            <g class="c15-in"><circle class="c15-hit" r="34"/><circle class="c15-glow" r="16"/><path class="c15-shape" d="${STAR}"/>${B && B[k] ? `<image class="c15-bimg" href="${B[k]}" x="-27" y="-27" width="54" height="54"/>` : ''}<text y="${y < 120 ? (B ? -36 : -26) : (B ? 46 : 38)}">${PL[k][0]}</text></g></g>`; }).join('')}
+            <g class="c15-in"><circle class="c15-hit" r="34"/><circle class="c15-glow" r="16"/><path class="c15-shape" d="${STAR}"/>${B && B[k] ? `<image class="c15-bimg" href="${B[k]}" x="-27" y="-27" width="54" height="54"/>` : ''}<text y="${y < 120 ? (B ? -42 : -26) : (B ? 54 : 38)}">${PL[k][0]}</text></g></g>`; }).join('')}
         </svg></div>`;
       view.dataset.dir = dir > 0 ? 'f' : 'b';
       view.innerHTML = html;
       box.querySelectorAll('.c15-dots button').forEach((d, j) => d.classList.toggle('on', j === cur));
-      showPlant(ks.includes(plant) ? plant : ks[0]);
+      showPlant(B ? ks[0] : (ks.includes(plant) ? plant : ks[0]));
     };
-    const tick = () => { clearTimeout(timer); if (!stopped && visible) timer = setTimeout(() => { show(cur + 1); tick(); }, 6500); };
-    const stop = () => { stopped = true; clearTimeout(timer); box.classList.add('c15-manual'); };
+    // с пузырями (PB_STAR): внизу сами перелистываются растения созвездия (2,8 с), после последнего — следующее средство
+    const next = () => { if (!B) return show(cur + 1); const ks = plantsOf(slides[cur]), j = ks.indexOf(plant); j < ks.length - 1 ? showPlant(ks[j + 1]) : show(cur + 1); };
+    let hov = false, resume = null;
+    const tick = () => { clearTimeout(timer); if (!stopped && visible && !hov) timer = setTimeout(() => { next(); tick(); }, B ? 2800 : 6500); };
+    // ручное нажатие: без пузырей — автосмена стоп насовсем (как одобрено); с пузырями — пауза 8 с, потом листается дальше
+    const stop = () => {
+      stopped = true; clearTimeout(timer); box.classList.add('c15-manual');
+      if (B) { clearTimeout(resume); resume = setTimeout(() => { stopped = false; box.classList.remove('c15-manual'); tick(); }, 8000); }
+    };
     box.querySelector('.c15-prev').onclick = () => { stop(); show(cur - 1, -1); };
     box.querySelector('.c15-next').onclick = () => { stop(); show(cur + 1); };
     box.querySelector('.c15-dots').onclick = e => { const d = e.target.closest('[data-i]'); if (d) { stop(); show(+d.dataset.i, +d.dataset.i >= cur ? 1 : -1); } };
     view.addEventListener('click', e => { const s = e.target.closest('.c15-star'); if (s) { stop(); showPlant(s.dataset.k); } });
     view.addEventListener('keydown', e => { const s = e.target.closest('.c15-star'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); stop(); showPlant(s.dataset.k); } });
-    box.addEventListener('mouseenter', () => clearTimeout(timer)); box.addEventListener('mouseleave', tick);
+    // пауза, пока над блоком МЫШЬ (на телефоне касание не считается — иначе пауза не снималась)
+    box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hov = true; clearTimeout(timer); } });
+    box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hov = false; tick(); } });
     // свайп на телефоне
     let x0 = null;
     view.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });

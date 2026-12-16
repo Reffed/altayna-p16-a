@@ -97,3 +97,43 @@ svg.ic-arr { display: inline-block; width: .9em; height: .9em; vertical-align: -
 .g-thumbs button { flex: none; }
 .g-thumbs button.studio { background: #fff; }
 .g-thumbs button.studio img { object-fit: contain; padding: 4px; }
+
+/* 2026-12-16 «убери обрезку везде» (Кирилл): тексты не обрезаем многоточием и не ограничиваем числом строк — переносим целиком, ровность держат отступы */
+.lt-t small { display: block; -webkit-line-clamp: unset; overflow: visible; line-height: 1.35; margin-top: 2px; }
+@media (max-width: 900px) {
+  .lt-t small { -webkit-line-clamp: unset; }
+  .crumbs { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.4; padding-bottom: 4px; }
+  .sticky-buy b { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+
+/* п.25 (2026-12-16) Б «Цена + итог»: при 2+ шт. — «за 1 шт.» у цены и строка «Итого» под ней; длинные суммы переносятся, не обрезаются */
+.p25-box { min-width: 0; }
+.p25-unit { font-size: .9rem; font-weight: 400; color: var(--ink-dim); margin-left: 6px; white-space: nowrap; }
+.p25-sum { margin: 6px 0 0; font-size: 1rem; line-height: 1.35; color: var(--ink); animation: p25in .3s ease; }
+.p25-sum b { font-weight: 700; white-space: nowrap; }
+@keyframes p25in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .p25-sum { animation: none; } }
+
+/* п.26 (2026-12-16) Б «Тропа к скидке» в корзине: тропа с отметками, точка поднимается с каждым средством; зачёркнутые цены */
+.p26 { margin: 0 0 18px; padding: 14px 16px 6px; border-radius: 18px; border: 1px dashed var(--line); }
+.p26.got { border-style: solid; border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.p26-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 14px; }
+.p26-h b { color: var(--gold); font-size: .95rem; }
+.p26-h span { font-size: .88rem; color: var(--ink); line-height: 1.4; }
+.p26-svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 14px auto 4px; overflow: visible; }
+.p26-mnt { fill: var(--gold); opacity: .07; }
+.p26-flag { fill: var(--line); stroke: var(--line); stroke-width: 1.5; stroke-linejoin: round; }
+.p26.got .p26-flag { fill: var(--gold); stroke: var(--gold); }
+.p26-way { fill: none; stroke: var(--line); stroke-width: 2; stroke-dasharray: 3 5; stroke-linecap: round; }
+.p26-done { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-linecap: round; }
+.p26-st { fill: var(--line); stroke: none; }
+.p26-st.on { fill: var(--gold); }
+.p26-lb { font-size: 13px; font-weight: 700; fill: var(--gold); }
+.p26-me { fill: none; stroke: var(--gold); stroke-width: 2; animation: p26p 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes p26p { 50% { transform: scale(1.35); opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .p26-me { animation: none; } }
+.p26-pr s, .p26-old { font-size: .82em; font-weight: 400; color: var(--ink-dim); margin-right: 4px; }
+.p26-pr { white-space: normal; }
+.p26-pr s, .p26-pr span { white-space: nowrap; }
+@media (max-width: 600px) { .p26-lb { font-size: 19px; } .p26-me { stroke-width: 2.5; } }
+.p26-sum span:last-child { color: var(--gold); font-weight: 700; }

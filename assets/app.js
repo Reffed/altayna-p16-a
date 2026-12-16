@@ -1,10 +1,13 @@
 /* Алтайна — демо-концепт №2. Корзина, кабинет и бонусы — в браузере (localStorage), без сервера и оплаты. */
+// п.24: склонение после числа — numPl(5, ['бонус', 'бонуса', 'бонусов']) → 'бонусов'; bonW(54) → '54 бонуса'
+window.numPl = (n, [one, few, many]) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many; };
+window.bonW = n => n + ' ' + numPl(n, ['бонус', 'бонуса', 'бонусов']);
 const store = {
   get(k, d) { try { const v = localStorage.getItem('alt2_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('alt2_' + k, JSON.stringify(v)); } catch (e) {} },
 };
 const $ = s => document.querySelector(s);
-const rub = n => n.toLocaleString('ru-RU') + ' ₽';
+const rub = n => n.toLocaleString('ru-RU') + '\u00a0₽';
 const byId = id => PRODUCTS.find(p => p.id === id);
 const lineOf = id => LINES.find(l => l.id === id);
 const qs = new URLSearchParams(location.search);
@@ -14,6 +17,28 @@ const user = () => store.get('user', null);
 // бонусы
 const LEVELS = [{ name: 'Росток', from: 0, pct: 5 }, { name: 'Кедр', from: 15000, pct: 10 }, { name: 'Белуха', from: 40000, pct: 15 }];
 const WELCOME = 300, MAX_SHARE = 0.25, FREE_SHIP = 2500, SHIP = 300;
+// п.26: ступени автоскидки — от скольких штук в корзине и какой процент. Пример ступеней: [{ q: 3, pct: 5 }, { q: 5, pct: 10 }]
+const P26_STEPS = [{ q: 3, pct: 5 }];
+const p26Pct = n => P26_STEPS.reduce((r, s) => n >= s.q ? Math.max(r, s.pct) : r, 0);
+const p26Line = (x, d) => d ? Math.round(x * (100 - d) / 100) : x;   // цена строки со скидкой
+const p26Price = (x, d) => d ? `<div class="price p26-pr" style="margin-top:6px"><s>${rub(x)}</s> <span>${rub(p26Line(x, d))}</span></div>` : `<div class="price p26-pr" style="margin-top:6px"><span>${rub(x)}</span></div>`;
+const p26Trail = n => {   // горная тропа: отметки 1…последняя ступень, точка поднимается с каждым средством
+  if (!P26_STEPS.length) return '';
+  const top = Math.max(...P26_STEPS.map(s => s.q)), d = p26Pct(n), next = P26_STEPS.filter(s => s.q > n).sort((a, b) => a.q - b.q)[0];
+  const pt = i => [Math.round(16 + 268 * (i - 1) / Math.max(1, top - 1)), Math.round(66 - 50 * (i - 1) / Math.max(1, top - 1))];
+  const pts = Array.from({ length: top }, (_, i) => pt(i + 1)), cur = Math.min(n, top);
+  const seg = a => a.map(([x, y], i) => i ? `Q${Math.round((a[i - 1][0] + x) / 2 + (i % 2 ? 10 : -10))} ${Math.round((a[i - 1][1] + y) / 2 + (i % 2 ? 14 : -10))} ${x} ${y}` : `M${x} ${y}`).join(' ');
+  const path = seg(pts), done = seg(pts.slice(0, cur));
+  const [fx, fy] = pts[top - 1];
+  const step = q => P26_STEPS.find(s => s.q === q);
+  const marks = pts.map(([x, y], i) => `<circle class="p26-st${i < cur ? ' on' : ''}" cx="${x}" cy="${y}" r="${step(i + 1) ? 6 : 4}"/>` +
+    (step(i + 1) ? `<text class="p26-lb" x="${i === top - 1 ? x - 14 : x}" y="${y + 20}" text-anchor="${i === top - 1 ? 'end' : 'middle'}">−${step(i + 1).pct}%</text>` : ''));
+  const msg = next ? `Добавьте ещё ${next.q - n} ${numPl(next.q - n, ['средство', 'средства', 'средств'])} — ${d ? 'скидка вырастет до' : 'скидка'} ${next.pct}% на весь заказ`
+    : `Вершина! Скидка ${d}% на весь заказ`;
+  return `<div class="p26${d ? ' got' : ''}"><div class="p26-h"><b>Тропа к скидке</b><span>${msg}</span></div>
+    <svg class="p26-svg" viewBox="0 -14 300 96" role="img" aria-label="${n} из ${top}: ${msg}"><path class="p26-mnt" d="M0 82 L48 56 L80 66 L150 30 L186 46 L${fx} ${fy - 2} L300 40 L300 82 Z"/><path class="p26-way" d="${path}"/>${cur > 1 ? `<path class="p26-done" d="${done}"/>` : ''}${marks}
+    <path class="p26-flag" d="M${fx} ${fy - 6} V${fy - 26} l14 5 l-14 5"/>${cur ? `<circle class="p26-me" cx="${pts[cur - 1][0]}" cy="${pts[cur - 1][1]}" r="9"/>` : ''}</svg></div>`;
+};
 const levelOf = s => [...LEVELS].reverse().find(l => s >= l.from);
 const nextLevel = s => LEVELS.find(l => l.from > s);
 
@@ -26,7 +51,7 @@ const cart = {
   sum() { return this.items().reduce((s, a) => s + (byId(a.id)?.price || 0) * a.q, 0); },
 };
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
-function addToCart(id, q = 1) { cart.add(id, q); const p = byId(id); toast('В корзине: ' + p.name + ' · ' + lineOf(p.line).short); }
+function addToCart(id, q = 1) { cart.add(id, q); const p = byId(id); toast('В корзине: ' + fullName(p)); }
 
 // ---------- иллюстрации в стиле упаковки (горы + закат) ----------
 function rand(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
@@ -177,7 +202,7 @@ const pages = {
         <p style="font-size:1.1rem">${l.about} Объём ${p.vol}.</p>
         <div class="ingr">${l.ingr.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join('')}</div>
         <p class="price" style="font-size:2rem;margin:0">${rub(p.price)}</p>
-        <p style="font-size:.9rem">+ ${Math.floor(p.price * pct / 100)} бонусов ${u ? 'на ваш счёт' : 'после регистрации'}</p>
+        <p style="font-size:.9rem">+ ${bonW(Math.floor(p.price * pct / 100))} ${u ? 'на ваш счёт' : 'после регистрации'}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
           <div class="qty"><button id="mi">−</button><span id="q">1</span><button id="pl">+</button></div>
           <button class="btn" id="buy">Добавить в корзину</button>
@@ -195,23 +220,25 @@ const pages = {
     const draw = () => {
       const items = cart.items(), u = user();
       if (!items.length) { box.innerHTML = `<div class="panel empty" style="grid-column:1/-1"><h2>Корзина пуста</h2><p>Загляните в каталог — там сила природы Алтая.</p><a class="btn" href="catalog.html">В каталог</a></div>`; return; }
-      const sum = cart.sum(), ship = sum >= FREE_SHIP ? 0 : SHIP;
+      const sum0 = cart.sum(), n = items.reduce((r, a) => r + a.q, 0), d = p26Pct(n);
+      const sum = items.reduce((r, a) => r + p26Line(byId(a.id).price * a.q, d), 0), disc = sum0 - sum;   // п.26: дальше всё — от суммы со скидкой
+      const ship = sum >= FREE_SHIP ? 0 : SHIP;
       const maxB = u ? Math.min(u.bonus, Math.floor(sum * MAX_SHARE)) : 0;
       const useB = u && $('#useB')?.checked ? maxB : 0;
       const total = sum - useB + ship, pct = levelOf(u?.spent || 0).pct, earn = Math.floor((sum - useB) * pct / 100);
-      box.innerHTML = `<div class="panel">${items.map(a => { const p = byId(a.id), l = lineOf(p.line); return `
+      box.innerHTML = `<div class="panel">${p26Trail(n)}${items.map(a => { const p = byId(a.id), l = lineOf(p.line); return `
         <div class="li"><a href="product.html?id=${p.id}"><img src="${p.img}" alt=""></a>
-          <div><a href="product.html?id=${p.id}" style="text-decoration:none;font-weight:600;color:var(--blue-deep)">${esc(p.name)}</a>
-          <div style="font-size:.85rem;color:${l.color};font-weight:600">${l.short} · ${p.vol}</div><button class="link-btn" data-del="${p.id}">Удалить</button></div>
-          <div style="text-align:right"><div class="qty"><button data-m="${p.id}">−</button><span>${a.q}</span><button data-p="${p.id}">+</button></div><div class="price" style="margin-top:6px">${rub(p.price * a.q)}</div></div>
+          <div><a href="product.html?id=${p.id}" style="text-decoration:none;font-weight:600;color:var(--blue-deep)">${esc(fullName(p))}</a>
+          <div style="font-size:.85rem;color:${l.color};font-weight:600">${p.line === 'body' ? l.short : l.name}</div><button class="link-btn" data-del="${p.id}">Удалить</button></div>
+          <div style="text-align:right"><div class="qty"><button data-m="${p.id}">−</button><span>${a.q}</span><button data-p="${p.id}">+</button></div>${p26Price(p.price * a.q, d)}</div>
         </div>`; }).join('')}</div>
       <form class="panel" id="co"><h3>Оформление</h3>
-        <div class="sum"><span>Товары</span><span>${rub(sum)}</span></div>
+        <div class="sum"><span>Товары</span><span>${disc ? `<s class="p26-old">${rub(sum0)}</s> ` : ''}${rub(sum)}</span></div>${disc ? `<div class="sum p26-sum"><span>Скидка ${d}% за ${n} ${numPl(n, ['средство', 'средства', 'средств'])}</span><span>−${rub(disc)}</span></div>` : ''}
         <div class="sum"><span>Доставка</span><span>${ship ? rub(ship) : 'бесплатно'}</span></div>
-        ${u ? `<label class="check"><input type="checkbox" id="useB" ${useB ? 'checked' : ''} ${maxB ? '' : 'disabled'}> Списать ${maxB} бонусов (у вас ${u.bonus})</label>` : ''}
+        ${u ? `<label class="check"><input type="checkbox" id="useB" ${useB ? 'checked' : ''} ${maxB ? '' : 'disabled'}> Списать ${bonW(maxB)} (у вас ${u.bonus})</label>` : ''}
         ${useB ? `<div class="sum"><span>Бонусы</span><span>−${rub(useB)}</span></div>` : ''}
         <div class="sum total"><span>Итого</span><span>${rub(total)}</span></div>
-        <div class="note">${u ? `Начислим <b>${earn}</b> бонусов (уровень «${levelOf(u.spent).name}», ${pct}%)` : `<a href="account.html">Войдите</a> — получите ${WELCOME} бонусов и кешбэк от 5%`}${sum < FREE_SHIP ? `<br>До бесплатной доставки: ${rub(FREE_SHIP - sum)}` : ''}</div>
+        <div class="note">${u ? `Начислим <b>${earn}</b> ${numPl(earn, ['бонус', 'бонуса', 'бонусов'])} (уровень «${levelOf(u.spent).name}», ${pct}%)` : `<a href="account.html">Войдите</a> — получите ${bonW(WELCOME)} и кешбэк от 5%`}${sum < FREE_SHIP ? `<br>До бесплатной доставки: ${rub(FREE_SHIP - sum)}` : ''}</div>
         <label for="n">Имя</label><input id="n" required value="${esc(u?.name || '')}">
         <label for="ph">Телефон</label><input id="ph" type="tel" required placeholder="+7" value="${esc(u?.phone || '')}">
         <label for="dl">Доставка</label><select id="dl"><option>Пункт выдачи СДЭК</option><option>Пункт выдачи Яндекс Доставки</option><option>Почта России</option><option>Курьер</option></select>
@@ -221,10 +248,10 @@ const pages = {
       $('#useB')?.addEventListener('change', draw);
       $('#co').onsubmit = e => {
         e.preventDefault();
-        const o = { no: 'АЛ-' + String(Date.now()).slice(-6), date: new Date().toLocaleDateString('ru-RU'), total, used: useB, earned: u ? earn : 0, status: 'Принят' };
+        const o = { no: 'АЛ-' + String(Date.now()).slice(-6), date: new Date().toLocaleDateString('ru-RU'), items: items.map(a => a.id), total, used: useB, earned: u ? earn : 0, status: 'Принят' };
         if (u) { u.bonus = u.bonus - useB + earn; u.spent += sum - useB; u.orders.unshift(o); u.phone = $('#ph').value; store.set('user', u); }
         cart.save([]);
-        box.innerHTML = `<div class="panel empty" style="grid-column:1/-1"><div style="font-size:3rem">🏔️</div><h2>Заказ ${o.no} оформлен</h2><p>Сумма ${rub(total)}.${u ? ` Начислено ${earn} бонусов.` : ''} Это демо — на настоящем сайте здесь будет оплата и письмо с подтверждением.</p><a class="btn" href="${u ? 'account.html' : 'catalog.html'}">${u ? 'Мои заказы' : 'В магазин'}</a></div>`;
+        box.innerHTML = `<div class="panel empty" style="grid-column:1/-1"><div style="font-size:3rem">🏔️</div><h2>Заказ ${o.no} оформлен</h2><p>Сумма ${rub(total)}.${u ? ` Начислено ${bonW(earn)}.` : ''} Это демо — на настоящем сайте здесь будет оплата и письмо с подтверждением.</p><a class="btn" href="${u ? 'account.html' : 'catalog.html'}">${u ? 'Мои заказы' : 'В магазин'}</a></div>`;
       };
     };
     box.onclick = e => {
@@ -239,26 +266,26 @@ const pages = {
     const box = $('#acc'), u = user();
     if (!u) {
       box.innerHTML = `<div class="two-col" style="padding-bottom:0"><form class="panel" id="reg"><h2>Вход и регистрация</h2>
-        <p>Получите ${WELCOME} бонусов за регистрацию и кешбэк до 15% с каждой покупки.</p>
+        <p>Получите ${bonW(WELCOME)} за регистрацию и кешбэк до 15% с каждой покупки.</p>
         <label for="rn">Имя</label><input id="rn" required placeholder="Анна">
         <label for="re">Email или телефон</label><input id="re" required placeholder="anna@mail.ru">
         <button class="btn" style="margin-top:18px">Войти</button>
         <p style="font-size:.8rem;margin-top:10px">Демо: данные хранятся только в вашем браузере. На настоящем сайте — вход по коду из SMS.</p></form>
-        <div class="bonus-card"><div class="eyebrow" style="color:#FFE2A6">Бонусная программа</div><div class="big">${WELCOME}</div><p>бонусов сразу после регистрации</p><p style="opacity:.85;font-size:.92rem">1 бонус = 1 ₽. Бонусами можно оплатить до 25% заказа.</p></div></div>`;
+        <div class="bonus-card"><div class="eyebrow" style="color:#FFE2A6">Бонусная программа</div><div class="big">${WELCOME}</div><p>${numPl(WELCOME, ['бонус', 'бонуса', 'бонусов'])} сразу после регистрации</p><p style="opacity:.85;font-size:.92rem">1 бонус = 1 ₽. Бонусами можно оплатить до 25% заказа.</p></div></div>`;
       $('#reg').onsubmit = e => { e.preventDefault(); store.set('user', { name: $('#rn').value.trim(), login: $('#re').value.trim(), phone: '', bonus: WELCOME, spent: 0, orders: [], since: new Date().toLocaleDateString('ru-RU') }); location.reload(); };
       return;
     }
     const lv = levelOf(u.spent), nx = nextLevel(u.spent), prog = nx ? Math.round((u.spent - lv.from) / (nx.from - lv.from) * 100) : 100;
     box.innerHTML = `<div class="two-col" style="padding-bottom:0"><div class="panel">
         <div class="filters" id="tabs"><button class="chip on" data-t="orders">Мои заказы</button><button class="chip" data-t="profile">Профиль</button><button class="chip" data-t="rules">Как работают бонусы</button></div><div id="tab"></div></div>
-      <div class="bonus-card"><div class="eyebrow" style="color:#FFE2A6">Уровень «${lv.name}» · кешбэк ${lv.pct}%</div><div class="big">${u.bonus}</div><p>бонусов на счёте</p>
+      <div class="bonus-card"><div class="eyebrow" style="color:#FFE2A6">Уровень «${lv.name}» · кешбэк ${lv.pct}%</div><div class="big">${u.bonus}</div><p>${numPl(u.bonus, ['бонус', 'бонуса', 'бонусов'])} на счёте</p>
         <div class="progress"><i style="width:${prog}%"></i></div>
         <p style="font-size:.88rem;opacity:.9">${nx ? `До уровня «${nx.name}» (${nx.pct}%) — покупки ещё на ${rub(nx.from - u.spent)}` : 'У вас максимальный уровень'}</p>
         <a class="btn ghost small" href="catalog.html">Потратить бонусы</a></div></div>`;
     const T = {
       orders: () => u.orders.length ? `<table><tr><th>Заказ</th><th>Дата</th><th>Сумма</th><th>Бонусы</th><th>Статус</th></tr>${u.orders.map(o => `<tr><td>${o.no}</td><td>${o.date}</td><td>${rub(o.total)}</td><td>${o.used ? '−' + o.used + ' / ' : ''}+${o.earned}</td><td>${o.status}</td></tr>`).join('')}</table>` : `<p>Заказов пока нет.</p><a class="btn small" href="catalog.html">В каталог</a>`,
       profile: () => `<p><b>${esc(u.name)}</b><br>${esc(u.login)}<br>С нами с ${u.since}</p><button class="btn ghost small" id="out" style="border:1px solid var(--line)">Выйти</button>`,
-      rules: () => `<p>• ${WELCOME} бонусов за регистрацию.<br>• Кешбэк: ${LEVELS.map(l => `«${l.name}» — ${l.pct}%${l.from ? ` от ${rub(l.from)} покупок` : ''}`).join(', ')}.<br>• 1 бонус = 1 ₽, до 25% заказа.<br>• Приведи друга — по ${WELCOME} бонусов вам обоим.<br>• Бесплатная доставка от ${rub(FREE_SHIP)}.</p>`,
+      rules: () => `<p>• ${bonW(WELCOME)} за регистрацию.<br>• Кешбэк: ${LEVELS.map(l => `«${l.name}» — ${l.pct}%${l.from ? ` от ${rub(l.from)} покупок` : ''}`).join(', ')}.<br>• 1 бонус = 1 ₽, до 25% заказа.<br>• Приведи друга — по ${bonW(WELCOME)} вам обоим.<br>• Бесплатная доставка от ${rub(FREE_SHIP)}.</p>`,
     };
     const show = t => { $('#tab').innerHTML = T[t](); $('#tabs').querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.t === t)); const o = $('#out'); if (o) o.onclick = () => { store.set('user', null); location.reload(); }; };
     $('#tabs').onclick = e => e.target.dataset.t && show(e.target.dataset.t);

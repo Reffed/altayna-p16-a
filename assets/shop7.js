@@ -1,6 +1,12 @@
 /* Основной сайт №7: каталог и карточка товара (подключается после app.js, заменяет pages.catalog / pages.product / card).
    Тексты о средствах собраны из составов линеек с лендинга altayna.shop; цены условные (демо). */
 
+// ---------- числа и склонение (общие помощники; п.24 тоже ими пользуется) ----------
+const plural = (n, [one, few, many]) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many; };
+const numWord = n => ['Ноль', 'Одна', 'Две', 'Три', 'Четыре', 'Пять', 'Шесть', 'Семь', 'Восемь', 'Девять', 'Десять'][n] || String(n);
+window.plural = plural; window.numWord = numWord;
+const LINES_TXT = () => numWord(LINES.length) + ' ' + plural(LINES.length, ['линейка', 'линейки', 'линеек']);
+
 // ---------- тексты о средствах ----------
 const TYPE_INFO = {
   penka: { step: 1, stepName: 'Очищение', what: 'Пенка для умывания',
@@ -11,7 +17,7 @@ const TYPE_INFO = {
     use: 'На очищенную кожу лица и шеи 2–3 нажатия, утром и вечером, перед кремом. Дайте впитаться 1–2 минуты.' },
   krem: { step: 3, stepName: 'Крем', what: 'Крем для лица',
     desc: l => `Крем завершает ритуал ухода и сохраняет ощущение комфорта на весь день. С экстрактами: ${l}.`,
-    use: 'Утром и вечером на очищенную кожу лица, после сыворотки, лёгкими похлопывающими движениями.' },
+    use: 'Нанесите крем лёгкими массажными движениями на чистую сухую кожу лица утром и вечером. Для достижения лучшего результата используйте вместе с сывороткой «Алтайна».' },
   eye: { step: 4, stepName: 'Вокруг глаз', what: 'Крем для кожи вокруг глаз',
     desc: l => `Нежный крем для тонкой кожи вокруг глаз из линейки с лифтинг-эффектом. С экстрактами: ${l}.`,
     use: 'Небольшое количество вбейте подушечками безымянных пальцев по контуру глаза, утром и вечером.' },
@@ -26,9 +32,13 @@ const BODY_INFO = {
 };
 const kindOf = p => p.id.split('-')[0] === 'eye' ? 'eye' : p.id.split('-')[0];
 function infoOf(p) {
-  const l = lineOf(p.line), names = l.ingr.map(i => i[0].toLowerCase()).join(', ');
-  if (p.line === 'body') { const [d, u] = BODY_INFO[p.id]; return { desc: d + ' Масла ши, кокоса и виноградной косточки + экстракты алтайских растений.', use: u, step: null }; }
+  // свои тексты у средства (p.desc / p.use) важнее; неизвестный вид средства — заготовка, а не ошибка
+  const l = lineOf(p.line) || { ingr: [] }, names = l.ingr.map(i => i[0].toLowerCase()).join(', ');
+  const DRAFT = { desc: '✎ Описание средства готовит бренд.', use: '✎ Способ применения готовит бренд.', step: null };
+  if (p.desc || p.use) return { ...DRAFT, desc: p.desc || DRAFT.desc, use: p.use || DRAFT.use, step: p.step || null, stepName: p.stepName };
+  if (BODY_INFO[p.id]) { const [d, u] = BODY_INFO[p.id]; return { desc: d + ' Масла ши, кокоса и виноградной косточки + экстракты алтайских растений.', use: u, step: null }; }
   const t = TYPE_INFO[kindOf(p)];
+  if (!t) return DRAFT;
   return { desc: t.desc(names), use: t.use, step: t.step, stepName: t.stepName };
 }
 
@@ -60,10 +70,10 @@ pages.catalog = function () {
   const SORTS = { pop: 'Сначала хиты', cheap: 'Сначала дешевле', exp: 'Сначала дороже' };
   f1.className = 'line-tiles';
   const drawTiles = () => {
-    f1.innerHTML = [{ id: 'all', short: 'Все средства', name: 'Четыре линейки', color: '#1C2650' }, ...LINES].map(l => `
+    f1.innerHTML = [{ id: 'all', short: 'Все средства', name: LINES_TXT(), color: '#1C2650' }, ...LINES].map(l => `
       <button class="lt ${l.id === line ? 'on' : ''}" data-l="${l.id}" style="--c:${l.color}">
         ${l.photo ? `<img src="${l.photo}" alt="" loading="lazy">` : '<span class="lt-all">✦</span>'}
-        <span class="lt-t"><b>${l.short}${l.id === 'all' ? '' : `<em class="lt-n">${PRODUCTS.filter(p => p.line === l.id).length}</em>`}</b><small>${l.id === 'all' ? PRODUCTS.length + ' средств' : esc(l.name)}</small></span>
+        <span class="lt-t"><b>${l.short}${l.id === 'all' ? '' : `<em class="lt-n">${PRODUCTS.filter(p => p.line === l.id).length}</em>`}</b><small>${l.id === 'all' ? PRODUCTS.length + ' ' + numPl(PRODUCTS.length, ['средство', 'средства', 'средств']) : esc(l.name)}</small></span>
       </button>`).join('');
   };
   const list = () => {
@@ -79,10 +89,10 @@ pages.catalog = function () {
     if (!types.some(([k]) => k === type)) type = 'all';
     const r = list();
     f2.innerHTML = `<div class="chips-row">${types.map(([k, t]) => `<button class="chip ${k === type ? 'on' : ''}" data-t="${k}" title="${k === 'all' ? 'Все средства' : (window.P18_FULL || {})[k] || t}">${t}${k === 'all' ? '' : `<span class="p18-n">${PRODUCTS.filter(p => p.type === k && (line === 'all' || p.line === line)).length}</span>`}</button>`).join('')}</div>
-      <div class="cat-tools"><span class="cnt">${r.length} ${r.length % 10 === 1 && r.length !== 11 ? 'средство' : (r.length % 10 >= 2 && r.length % 10 <= 4 && (r.length < 12 || r.length > 14)) ? 'средства' : 'средств'}</span>
+      <div class="cat-tools"><span class="cnt">${r.length} ${numPl(r.length, ['средство', 'средства', 'средств'])}</span>
       <label class="sort"><span>Порядок</span><select id="sortSel">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>`;
     $('#sortSel').onchange = e => { sort = e.target.value; draw(); };
-    $('#lineAbout').innerHTML = line === 'all' ? 'Четыре линейки ухода с экстрактами алтайских ягод, трав и хвойных. Выберите линейку под свою кожу — или смотрите всё сразу.' : esc(lineOf(line).about);
+    $('#lineAbout').innerHTML = line === 'all' ? LINES_TXT() + ' ухода с экстрактами алтайских ягод, трав и хвойных. Выберите линейку под свою кожу — или смотрите всё сразу.' : esc(lineOf(line).about);
     // «все линейки» без фильтров — по линейкам, каждая листается вбок
     if (line === 'all' && type === 'all' && sort === 'pop' && !window.p15ok) {
       g.className = 'shelves';
@@ -107,8 +117,8 @@ pages.catalog = function () {
 // ---------- карточка товара ----------
 pages.product = function () {
   const p = byId(qs.get('id')) || PRODUCTS[1], l = lineOf(p.line), u = user(), pct = levelOf(u?.spent || 0).pct, inf = infoOf(p);
-  document.title = p.name + ' · ' + l.short + ' — Алтайна';
-  $('#crumb').textContent = p.name;
+  document.title = fullName(p) + ' — Алтайна';
+  $('#crumb').textContent = fullName(p);
   let q = 1;
   const box = $('#product');
   box.classList.add('p7');
@@ -123,11 +133,11 @@ pages.product = function () {
     </div>
     <div class="p-info reveal d1">
       <a class="eyebrow p-line" href="catalog.html?line=${l.id}" style="color:${l.color}">${l.short} · ${l.name}</a>
-      <h1>${esc(p.name)}</h1>
+      <h1 class="p21-h">${esc(fullName(p, false))}<span class="p21-vol">, ${p.vol}</span></h1>
       <div class="p-meta"><span>${p.vol}</span>${inf.step ? `<span>Шаг ${inf.step} · ${inf.stepName}</span>` : ''}<span>Сделано на Алтае</span></div>
       <p class="p-lead">${inf.desc}</p>
       <div class="p-buy" id="pBuy">
-        <div><p class="price p-price">${rub(p.price)}</p><p class="p-bonus">+ ${Math.floor(p.price * pct / 100)} бонусов ${u ? 'на ваш счёт' : 'после регистрации'}</p></div>
+        <div class="p25-box"><p class="price p-price">${rub(p.price)}<small class="p25-unit" hidden> за 1 шт.</small></p><p class="p25-sum" id="p25Sum" aria-live="polite" hidden></p><p class="p-bonus" id="p25Bon">+ ${bonW(Math.floor(p.price * pct / 100))} ${u ? 'на ваш счёт' : 'после регистрации'}</p></div>
         <div class="p-act"><div class="qty"><button id="mi" aria-label="Меньше">−</button><span id="q">1</span><button id="pl" aria-label="Больше">+</button></div>
         <button class="btn" id="buy">В корзину</button></div>
       </div>
@@ -139,7 +149,7 @@ pages.product = function () {
       <div class="p-tabs" role="tablist">
         <button class="on" data-tab="t1">Состав</button><button data-tab="t2">Как применять</button><button data-tab="t3">О линейке</button>
       </div>
-      <div class="p-tab" id="t1"><div class="ingr">${l.ingr.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join('')}</div></div>
+      <div class="p-tab" id="t1">${p22Tab(p, l)}</div>
       <div class="p-tab" id="t2" hidden><p>${inf.use}</p><p class="p-note">Перед первым применением проверьте средство на небольшом участке кожи.</p></div>
       <div class="p-tab" id="t3" hidden><p>${esc(l.about)}</p><a class="btn small blue" href="catalog.html?line=${l.id}">Все средства линейки «${l.short}»</a></div>
     </div>`;
@@ -151,19 +161,28 @@ pages.product = function () {
       <ol class="r-steps">${ritual.map(([x, i]) => `<li class="${x.id === p.id ? 'cur' : ''}"><a href="product.html?id=${x.id}"><img src="${x.img}" alt="" loading="lazy"></a>
         <div><small>Шаг ${i.step} · ${i.stepName}</small><a href="product.html?id=${x.id}">${esc(x.name)}</a><span>${rub(x.price)}</span></div></li>`).join('')}</ol>
     </section>`);
-    $('#ritualAdd').onclick = () => { ritual.forEach(([x]) => cart.add(x.id, 1)); toast(`Ритуал «${l.short}» в корзине: ${ritual.length} средства`); };
+    $('#ritualAdd').onclick = () => { ritual.forEach(([x]) => cart.add(x.id, 1)); toast(`Ритуал «${l.short}» в корзине: ${ritual.length} ${numPl(ritual.length, ['средство', 'средства', 'средств'])}`); };
   }
   // липкая кнопка на телефоне
-  document.body.insertAdjacentHTML('beforeend', `<div class="sticky-buy" id="stickyBuy"><div><b>${esc(p.name)}</b><span>${rub(p.price)} · ${p.vol}</span></div><button class="btn" id="buy2">В корзину</button></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="sticky-buy" id="stickyBuy"><div><b>${esc(fullName(p, false))}</b><span id="p25Sticky">${rub(p.price)} · ${p.vol}</span></div><button class="btn" id="buy2">В корзину</button></div>`);
   const sb = $('#stickyBuy');
   new IntersectionObserver(e => sb.classList.toggle('show', !e[0].isIntersecting && e[0].boundingClientRect.top < 0)).observe($('#pBuy'));
-  box.querySelector('.g-thumbs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-    box.querySelectorAll('.g-thumbs button').forEach(x => x.classList.toggle('on', x === b)); $('#gMain').src = b.dataset.src; $('#gMain').alt = b.title || p.name; box.querySelector('.g-main').classList.toggle('studio', b.dataset.fit === 'studio'); };
+  p23Init(box, p);
   box.querySelector('.p-tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
     box.querySelectorAll('.p-tabs button').forEach(x => x.classList.toggle('on', x === b));
     box.querySelectorAll('.p-tab').forEach(t => t.hidden = t.id !== b.dataset.tab); };
-  $('#mi').onclick = () => { q = Math.max(1, q - 1); $('#q').textContent = q; };
-  $('#pl').onclick = () => { q++; $('#q').textContent = q; };
+  // п.25: пересчёт при смене количества — итог, бонусы (бонусы считаем как в корзине: от суммы), липкая кнопка
+  const p25 = () => {
+    $('#q').textContent = q;
+    const sum = p.price * q, many = q > 1;
+    box.querySelector('.p25-unit').hidden = !many;
+    const s = $('#p25Sum'); s.hidden = !many;
+    if (many) s.innerHTML = `Итого за ${q} шт.: <b>${rub(sum)}</b>`;
+    $('#p25Bon').textContent = `+ ${bonW(Math.floor(sum * pct / 100))} ${u ? 'на ваш счёт' : 'после регистрации'}`;
+    $('#p25Sticky').textContent = many ? `${rub(sum)} · ${q} шт.` : `${rub(p.price)} · ${p.vol}`;
+  };
+  $('#mi').onclick = () => { q = Math.max(1, q - 1); p25(); };
+  $('#pl').onclick = () => { q = Math.min(99, q + 1); p25(); };
   $('#buy').onclick = () => addToCart(p.id, q);
   $('#buy2').onclick = () => addToCart(p.id, q);
   $('#relTrack').innerHTML = PRODUCTS.filter(x => x.line !== p.line && x.hit).concat(PRODUCTS.filter(x => x.line === p.line && x.id !== p.id && !infoOf(x).step)).slice(0, 8).map(card).join('');

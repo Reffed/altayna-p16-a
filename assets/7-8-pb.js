@@ -1,4 +1,4 @@
-(window.ALT_MODES = window.ALT_MODES || {})['7-8-pb'] = 'tape';
+(window.ALT_MODES = window.ALT_MODES || {})['7-8-pb'] = 'star';
 /* Пузыри растений над «Созвездием» (п.15, решение бренда 2026-12-15: пузыри оставляем; 15 новых картинок от бренда 15.12).
    18 растений. Три версии (ALT_MODES['7-8-pb']):
      tape  — А «Лента вбок»: все пузыри в ленте, сама медленно едет, стрелки/свайп; нажали — текст под лентой
@@ -13,12 +13,16 @@
     ['brusnika', 'Брусника'], ['romashka', 'Ромашка', , 'img/bubble3.webp'], ['zhimolost', 'Жимолость', , 'img/bubble1.webp'],
     ['donnik', 'Донник'], ['kalina', 'Калина'], ['pihta', 'Пихта'], ['klyukva', 'Клюква'],
     ['yablonya', 'Яблоневый цвет', null], ['shipovnik', 'Шиповник'], ['grechiha', 'Гречиха'],
-    ['zizifora', 'Зизифора', null], ['cheryomuha', 'Черёмуха', null], ['propolis', 'Прополис', null], ['facelia', 'Мёд и фацелия', null],
+    ['zizifora', 'Зизифора', null], ['cheryomuha', 'Черёмуха', null], ['propolis', 'Прополис', null, 'img/pb-facelia.webp' /* 2026-12-16 Кирилл: фото прополиса — «Медовый шар с фацелией» */], ['facelia', 'Мёд и фацелия', null],
   ].map(([k, n, t, img]) => ({ k, n, t, img: img || `img/pb-${k}.webp` }));
 
   if (mode === 'star') {  // В: картинки отдаём созвездию, ряд пузырей убираем
     window.PB_STAR = Object.fromEntries(B.map(b => [b.k, b.img]));
     document.documentElement.classList.add('pb-star');
+    addEventListener('DOMContentLoaded', () => {  // нажимать не нужно — меняем подсказку под заголовком
+      const t = [...document.querySelectorAll('section.berries p')].find(e => /Нажмите на звезду/.test(e.textContent));
+      if (t) t.textContent = 'У каждого средства — своё созвездие из растений в составе. Ниже по очереди рассказываем, что каждое растение делает для кожи, и показываем все средства с ним.';
+    });
     return;
   }
 
